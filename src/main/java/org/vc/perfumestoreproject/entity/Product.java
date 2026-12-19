@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 
@@ -30,7 +31,7 @@ public class Product {
     private String description;
 
     @Column ( name = "PRICE")
-    private double price;
+    private BigDecimal price;
 
     @Column ( name = "STOCKQTY")
     private int stockQuantity;
@@ -43,7 +44,7 @@ public class Product {
     @JoinColumn(name = "CATEGORYID")
     private Category category;
 
-    public Product(String name, String description, double price, int stockQuantity, LocalDateTime createdAt, Category category) {
+    public Product(String name, String description, BigDecimal price, int stockQuantity, LocalDateTime createdAt, Category category) {
         this.name = name;
         this.description = description;
         this.price = price;

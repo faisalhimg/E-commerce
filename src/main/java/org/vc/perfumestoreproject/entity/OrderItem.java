@@ -1,5 +1,6 @@
 package org.vc.perfumestoreproject.entity;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -10,7 +11,6 @@ import java.time.LocalDateTime;
 
 
 @NoArgsConstructor
-@AllArgsConstructor
 @Setter
 @Getter
 @Entity
@@ -30,9 +30,9 @@ public class OrderItem {
     @Column(name = "UNITPRICE")
     private BigDecimal unitPrice;
 
-    @NotNull(message = "Order id is required.")
+    @JsonBackReference //For jackson to accept it without causing infinite JSON loop on the response.
     @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "ORDERID")
+    @JoinColumn(name = "ORDERID", nullable = false)
     private Order order;
 
     @NotNull(message = "Product id is required.")
@@ -40,6 +40,7 @@ public class OrderItem {
     @JoinColumn(name = "PRODUCTID")
     private Product product;
 
+    //Do not insert into lineTotal because it will be handled by database
     @Column(name = "LINETOTAL", insertable = false, updatable = false)
     private BigDecimal lineTotal;
 
@@ -50,13 +51,11 @@ public class OrderItem {
     private LocalDateTime updatedAt;
 
 
-    public OrderItem(int quantity, BigDecimal unitPrice, Order order, Product product, BigDecimal lineTotal, LocalDateTime createdAt, LocalDateTime updatedAt) {
+    public OrderItem(int quantity, BigDecimal unitPrice, Order order, Product product, BigDecimal lineTotal) {
         this.quantity = quantity;
         this.unitPrice = unitPrice;
         this.order = order;
         this.product = product;
         this.lineTotal = lineTotal;
-        this.createdAt = createdAt;
-        this.updatedAt = updatedAt;
     }
 }

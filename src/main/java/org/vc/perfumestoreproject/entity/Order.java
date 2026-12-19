@@ -1,6 +1,7 @@
 package org.vc.perfumestoreproject.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -29,7 +30,7 @@ public class Order {
     private BigDecimal totalAmount;
 
     @Enumerated(EnumType.STRING)
-    @Column( name = "ORDERSTATUS")
+    @Column( name = "ORDERSTATUS", insertable = false)
     private OrderStatus status;
 
     @Column ( name = "ORDERDATE", insertable = false, updatable = false)
@@ -38,13 +39,14 @@ public class Order {
     @Column (name = "UPDATEDON", insertable = false, updatable = false)
     private LocalDateTime update;
 
-//    @JsonIgnore
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn ( name = "USERID", nullable = false)
     private User user;
 
     //Owing side
-    @OneToMany(mappedBy = "ORDER", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @JsonManagedReference //For jackson to accept it without causing infinite JSON loop on the response.
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<OrderItem> items = new ArrayList<>();
 
     //Add items to list method
@@ -56,7 +58,6 @@ public class Order {
     //Remove item from list
     public void removeItem(OrderItem item){
         items.remove(item);
-        item.setOrder(null);
     }
 
     //Constructor overloading with no id
