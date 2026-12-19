@@ -1,5 +1,6 @@
 package org.vc.perfumestoreproject.controller.rest;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.vc.perfumestoreproject.entity.Order;
@@ -19,9 +20,10 @@ public class OrderController {
         this.orderService = orderService;
     }
 
-    @PostMapping("/orders/{id}")
-    public Order addOrder(@PathVariable Long id, @RequestBody Order order){
-        return orderService.addOrder(id, order);
+    @PostMapping("/orders/{userId}")
+    public ResponseEntity<Order> addOrder(@PathVariable Long userId, @RequestBody Order order){
+        Order created = orderService.addOrder(userId, order);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @GetMapping("/orders")
