@@ -3,6 +3,7 @@ package org.vc.perfumestoreproject.controller.rest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.vc.perfumestoreproject.dto.OrderSummaryDTO;
 import org.vc.perfumestoreproject.entity.Order;
 import org.vc.perfumestoreproject.service.OrderService;
 
@@ -27,28 +28,30 @@ public class OrderController {
     }
 
     @GetMapping("/orders")
-    public List<Order> getAllOrders(){
+    public List<OrderSummaryDTO> getAllOrders(){
         return orderService.getAllOrders();
     }
 
     @GetMapping("/orders/{id}")
-    public Order getOrder(@PathVariable Long id){
-        return orderService.getOrder(id);
+    public Order getOrderWithProduct(@PathVariable Long id){
+        return orderService.getOrderWithProduct(id);
     }
 
-    @PutMapping("/orders/{id}")
+
+
+    @PutMapping("/orders/{orderId}")
     public ResponseEntity<Order> updateOrder(
-            @PathVariable Long id,
+            @PathVariable Long orderId,
             @RequestBody Order updatedOrder){
 
-        Order order = orderService.updateOrder(id, updatedOrder);
+        Order order = orderService.updateOrderStatus(orderId, updatedOrder);
         return ResponseEntity.ok(order);
     }
 
     @DeleteMapping("/orders/{id}")
     public ResponseEntity<Void> deleteOrder(@PathVariable Long id){
         orderService.deleteOrder(id);
-        return ResponseEntity.noContent().build(); //204
+        return ResponseEntity.noContent().build(); //return http 204
     }
 
 

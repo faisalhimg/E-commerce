@@ -2,6 +2,8 @@ package org.vc.perfumestoreproject.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.vc.perfumestoreproject.dto.OrderSummaryDTO;
+import org.vc.perfumestoreproject.emuns.OrderStatus;
 import org.vc.perfumestoreproject.entity.*;
 import org.vc.perfumestoreproject.repository.OrderRepository;
 
@@ -81,8 +83,26 @@ public class OrderService {
     }
 
     //Get All Orders
-    public List<Order> getAllOrders(){
-        return orderRepository.findAll();
+    @Transactional(readOnly = true)
+    public List<OrderSummaryDTO> getAllOrders(){
+        return orderRepository.findAll().stream()
+                .map(order -> new OrderSummaryDTO(
+                        order.getId(),
+                        order.getUser().getLastName(),
+                        order.getUser().getFirstName(),
+                        order.getItems().stream()
+                                .map(item -> new OrderSummaryDTO.OrderItemSummaryDTO(
+                                        item.getProduct().getName(),
+                                        item.getUnitPrice(),
+                                        item.getQuantity(),
+                                        item.getLineTotal()
+                                ))
+                                .toList(),
+                        order.getTotalAmount(),
+                        order.getStatus(),
+                        order.getDate()
+                ))
+                .toList();
     }
 
     //Gte one order
@@ -90,26 +110,44 @@ public class OrderService {
         return orderRepository.findById(id).orElseThrow(()-> new RuntimeException("No Order Found"));
     }
 
+//    Get One order with product
+    public Order getOrderWithProduct(Long id){
+        return orderRepository.findWithItemsById(id).orElseThrow(()-> new RuntimeException("No Order Found"));
+    }
+
     //Update Order
-    public Order updateOrder(Long id, Order updatedOrder){
-        Order order = getOrder(id);
+    @Transactional
+    public Order updateOrderStatus(Long id, Order updatedOrder){
+        Order order = orderRepository.findWithItemsById(id).orElseThrow(()-> new RuntimeException("No Order Found"));
 
-        if(updatedOrder.getStatus() != null) {
-            order.setStatus(updatedOrder.getStatus());
-            order.setUpdate(updatedOrder.getUpdate());
+        //Avoid changing status of canceled or delivered order
+        if(updatedOrder.getStatus() != null){
+            if(order.getStatus() == OrderStatus.CANCELLED || order.getStatus() == OrderStatus.DELIVERED) {
+                throw new RuntimeException("You cannot changed status of a " + order.getId() + " order.");
+            }
+
+        //Restock quantity if order is cancelled`
+        if(updatedOrder.getStatus() == OrderStatus.CANCELLED) {
+            for (OrderItem item : order.getItems()) {
+                Product product = item.getProduct();
+                product.setStockQuantity(product.getStockQuantity() + item.getQuantity());
+            }
         }
-        if(updatedOrder.getTotalAmount() != null) {
-            order.setTotalAmount(updatedOrder.getTotalAmount());
-            order.setUpdate(updatedOrder.getUpdate());
-
+            order.setStatus(updatedOrder.getStatus());
         }
         return orderRepository.save(order);
     }
 
-    //Delete order
+    //Not advisable in production
+    //Delete
+    @Transactional
     public void deleteOrder(Long id){
         Order order = getOrder(id);
-
+        //Increase product stock when order is deleted
+        for(OrderItem item : order.getItems()){
+            Product product = item.getProduct();
+            product.setStockQuantity(product.getStockQuantity() + item.getQuantity());
+        }
         orderRepository.delete(order);
     }
 }

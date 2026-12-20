@@ -1,0 +1,269 @@
+------------------ CREATE DATABASE ------------------
+DROP DATABASE IF EXISTS PerfumeDB;
+CREATE DATABASE PERFUMESTORE_DATABASE;
+GO
+
+------------------ SELECT DATABASE TO USE ------------------
+USE PERFUMESTORE_DATABASE;
+GO
+------------------ CREATE SCHEME ------------------
+CREATE SCHEMA Auth;
+GO
+CREATE SCHEMA Sales;
+GO
+CREATE SCHEMA Product;
+GO
+CREATE SCHEMA Report;
+GO
+
+------------------ CREATE USER TABLE ------------------
+DROP TABLE IF EXISTS Auth.[User];
+CREATE TABLE Auth.[User](
+	userId INT IDENTITY(1,1) PRIMARY KEY,
+	lastName VARCHAR(100) NOT NULL,
+	firstName VARCHAR(100) NOT NULL,
+	email VARCHAR(150) NOT NULL UNIQUE,
+	phone NVARCHAR(20) NOT NULL UNIQUE,
+	password VARCHAR(250) NOT NULL,
+	createdAt Datetime2 DEFAULT GETDATE() NOT NULL,
+	updatedAt DateTime2 DEFAULT GETDATE() NOT NULL,
+	role VARCHAR(50) NOT NULL CHECK(role IN ('ADMIN', 'CUSTOMER'))
+
+);
+GO
+------------------ CREATE ADDRESS TABLE ------------------
+DROP TABLE IF EXISTS Auth.Address;
+CREATE TABLE Auth.Address(
+	addressId INT IDENTITY(1,1) PRIMARY KEY,
+	street VARCHAR(150) NOT NULL,
+	city VARCHAR(50) NOT NULL,
+	province VARCHAR(50) NOT NULL,
+	postalCode NVARCHAR(50) NOT NULL,
+	country VARCHAR(50) NOT NULL,
+	userId INT NOT NULL,
+	createdAt Datetime2 DEFAULT GETDATE() NOT NULL,
+	updatedAt DateTime2 DEFAULT GETDATE() NOT NULL,
+	CONSTRAINT FK_Address_AppUser FOREIGN KEY (userId)
+	REFERENCES Auth.[User](userId) ON DELETE CASCADE
+);
+GO
+------------------ CREATE CATEGORY TABLE ------------------
+DROP TABLE IF EXISTS Product.Category;
+CREATE TABLE Product.Category(
+	categoryId INT IDENTITY(1,1) PRIMARY KEY,
+	name VARCHAR(50) NOT NULL UNIQUE,
+	description VARCHAR(200),
+	createdAt Datetime2 DEFAULT GETDATE() NOT NULL,
+	updatedAt DateTime2 DEFAULT GETDATE() NOT NULL,
+);
+GO
+------------------ CREATE PRODUCT TABLE ------------------
+DROP TABLE IF EXISTS Product.Product;
+CREATE TABLE Product.Product(
+	productId INT IDENTITY(1,1) PRIMARY KEY,
+	name VARCHAR(150) NOT NULL,
+	description VARCHAR(200),
+	price DECIMAL(10,2) NOT NULL,
+	stockQty INT NOT NULL,
+	createdAt Datetime2 DEFAULT GETDATE() NOT NULL,
+	updatedAt DateTime2 DEFAULT GETDATE() NOT NULL,
+	categoryId INT,
+	CONSTRAINT FK_Product_Category FOREIGN KEY(categoryId)
+	REFERENCES Product.Category(categoryId)
+);
+GO
+------------------ CREATE PRODUCT TABLE ------------------
+DROP TABLE IF EXISTS Sales.[Order];
+CREATE TABLE Sales.[Order](
+	orderId INT IDENTITY(1,1) PRIMARY KEY,
+	totalAmount DECIMAL(10,2) NOT NULL,
+	createdAt Datetime2 DEFAULT GETDATE() NOT NULL,
+	updatedAT DATETIME2 DEFAULT GETDATE() NOT NULL,
+	userId INT NOT NULL,
+	orderStatus VARCHAR(50) DEFAULT 'CREATED' NOT NULL
+	CHECK(orderStatus IN('CREATED', 'PENDING', 'PAID', 'APPROVED', 'CANCELLED', 'PROCESSING', 'SHIPPED', 'DELIVERED')),
+	CONSTRAINT FK_Order_User FOREIGN KEY (userId)
+	REFERENCES Auth.[User](userId)
+);
+GO
+------------------ CREATE ORDERITEM TABLE ------------------
+DROP TABLE IF EXISTS Sales.OrderItem;
+CREATE TABLE Sales.OrderItem(
+	orderItemId INT IDENTITY(1,1) PRIMARY KEY,
+	quantity INT NOT NULL,
+	unitPrice DECIMAL(10,2) NOT NULL,
+	orderId INT NOT NULL,
+	productId INT NOT NULL,
+	--lineTotal AS (CAST(quantity * unitPrice AS DECIMAL(10,2))) PERSISTED,
+	lineTotal DECIMAL(10,2) NOT NULL,
+	createdAt DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+	updatedAt DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+	CONSTRAINT FK_OrderItem_Order FOREIGN KEY (orderId)
+	REFERENCES Sales.[Order](orderId) ON DELETE CASCADE,
+	CONSTRAINT FK_OrderItem_Product FOREIGN KEY (productId)
+	REFERENCES Product.Product(productId)
+);
+GO
+------------------CREATE PAYMENT TABLE------------------
+DROP TABLE IF EXISTS Sales.Payment;
+CREATE TABLE Sales.Payment(
+	paymentId INT IDENTITY(1,1) PRIMARY KEY,
+	PaymentAmount DECIMAL(10,2) NOT NULL,
+	paymentMethod VARCHAR(50) NOT NULL CHECK(paymentMethod IN ('CASH','CREDIT','DEBIT')),
+	paymentStatus VARCHAR(50) NOT NULL CHECK(paymentStatus IN ('APPROVED', 'DECLINED',
+	'CANCELLED', 'PENDING')),
+	createdAt Datetime2 DEFAULT GETDATE() NOT NULL,
+	updatedAt DateTime2 DEFAULT GETDATE() NOT NULL,
+	orderId INT NOT NULL,
+	CONSTRAINT FK_Payment_Order FOREIGN KEY (orderId)
+	REFERENCES Sales.[Order] (orderId)
+);
+GO
+
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
+
+ ----    1. Auth.[User] — bump updatedAt on UPDATE  ----
+CREATE OR ALTER TRIGGER Auth.trg_User_UpdatedAt
+ON Auth.[User]
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF TRIGGER_NESTLEVEL() > 1 RETURN;
+    IF UPDATE(updatedAt) RETURN;           -- don't recurse on the trigger's own UPDATE
+
+    UPDATE u
+    SET updatedAt = SYSDATETIME()
+    FROM Auth.[User] u
+    INNER JOIN inserted i ON u.userId = i.userId;
+END;
+GO
+
+ ----    2. Auth.Address — bump updatedAt on UPDATE  ----
+CREATE OR ALTER TRIGGER Auth.trg_Address_UpdatedAt
+ON Auth.Address
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF TRIGGER_NESTLEVEL() > 1 RETURN;
+    IF UPDATE(updatedAt) RETURN;
+
+    UPDATE a
+    SET updatedAt = SYSDATETIME()
+    FROM Auth.Address a
+    INNER JOIN inserted i ON a.addressId = i.addressId;
+END;
+GO
+
+ ----    3. Product.Category — bump updatedAt on UPDATE  ----
+CREATE OR ALTER TRIGGER Product.trg_Category_UpdatedAt
+ON Product.Category
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF TRIGGER_NESTLEVEL() > 1 RETURN;
+    IF UPDATE(updatedAt) RETURN;
+
+    UPDATE c
+    SET updatedAt = SYSDATETIME()
+    FROM Product.Category c
+    INNER JOIN inserted i ON c.categoryId = i.categoryId;
+END;
+GO
+
+ ----    4. Product.Product — bump updatedAt on UPDATE  ----
+CREATE OR ALTER TRIGGER Product.trg_Product_UpdatedAt
+ON Product.Product
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF TRIGGER_NESTLEVEL() > 1 RETURN;
+    IF UPDATE(updatedAt) RETURN;
+
+    UPDATE p
+    SET updatedAt = SYSDATETIME()
+    FROM Product.Product p
+    INNER JOIN inserted i ON p.productId = i.productId;
+END;
+GO
+
+
+   ----  5. Sales.[Order] — bump updatedAt on UPDATE (replaces your broken one)  ----
+
+CREATE OR ALTER TRIGGER Sales.trg_Order_UpdatedAt
+ON Sales.[Order]
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF TRIGGER_NESTLEVEL() > 1 RETURN;
+    IF UPDATE(updatedAt) RETURN;
+
+    UPDATE o
+    SET updatedAt = SYSDATETIME()
+    FROM Sales.[Order] o
+    INNER JOIN inserted i ON o.orderId = i.orderId;
+END;
+GO
+
+  ----  6. Sales.OrderItem — bump updatedAt on UPDATE  ------
+
+CREATE OR ALTER TRIGGER Sales.trg_OrderItem_UpdatedAt
+ON Sales.OrderItem
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF TRIGGER_NESTLEVEL() > 1 RETURN;
+    IF UPDATE(updatedAt) RETURN;
+
+    UPDATE oi
+    SET updatedAt = SYSDATETIME()
+    FROM Sales.OrderItem oi
+    INNER JOIN inserted i ON oi.orderItemId = i.orderItemId;
+END;
+GO
+
+
+   --7. Sales.Payment — bump updatedAt on UPDATE ---
+
+CREATE OR ALTER TRIGGER Sales.trg_Payment_UpdatedAt
+ON Sales.Payment
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF TRIGGER_NESTLEVEL() > 1 RETURN;
+    IF UPDATE(updatedAt) RETURN;
+
+    UPDATE p
+    SET updatedAt = SYSDATETIME()
+    FROM Sales.Payment p
+    INNER JOIN inserted i ON p.paymentId = i.paymentId;
+END;
+GO
+
+/* ---------- Auth ---------- */
+CREATE INDEX IX_Address_UserId ON Auth.Address(userId);
+-- email and phone already have UNIQUE constraints → indexed automatically
+
+/* ---------- Product ---------- */
+CREATE INDEX IX_Product_CategoryId ON Product.Product(categoryId);
+CREATE INDEX IX_Product_Name       ON Product.Product(name);   -- if you filter/search by name
+
+/* ---------- Sales ---------- */
+CREATE INDEX IX_Order_UserId       ON Sales.[Order](userId);
+CREATE INDEX IX_Order_Status       ON Sales.[Order](orderStatus);
+CREATE INDEX IX_Order_UserId_Status ON Sales.[Order](userId, orderStatus);
+
+CREATE INDEX IX_OrderItem_OrderId   ON Sales.OrderItem(orderId);
+CREATE INDEX IX_OrderItem_ProductId ON Sales.OrderItem(productId);
+
+CREATE INDEX IX_Payment_OrderId    ON Sales.Payment(orderId);
+CREATE INDEX IX_Payment_Status     ON Sales.Payment(paymentStatus);
+GO

@@ -1,4 +1,4 @@
-package org.vc.perfumestoreproject.entity;
+package org.vc.perfumestoreproject.emuns;
 
 public enum Role {
     ADMIN,

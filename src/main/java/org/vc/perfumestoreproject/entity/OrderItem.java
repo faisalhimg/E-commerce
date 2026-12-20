@@ -1,6 +1,7 @@
 package org.vc.perfumestoreproject.entity;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -30,7 +31,7 @@ public class OrderItem {
     @Column(name = "UNITPRICE")
     private BigDecimal unitPrice;
 
-    @JsonBackReference //For jackson to accept it without causing infinite JSON loop on the response.
+    @JsonBackReference("order-items") //For jackson to accept it without causing infinite JSON loop on the response.
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "ORDERID", nullable = false)
     private Order order;
@@ -40,8 +41,7 @@ public class OrderItem {
     @JoinColumn(name = "PRODUCTID")
     private Product product;
 
-    //Do not insert into lineTotal because it will be handled by database
-    @Column(name = "LINETOTAL", insertable = false, updatable = false)
+    @Column(name = "LINETOTAL")
     private BigDecimal lineTotal;
 
     @Column(name = "CREATEDAT", insertable = false, updatable = false)

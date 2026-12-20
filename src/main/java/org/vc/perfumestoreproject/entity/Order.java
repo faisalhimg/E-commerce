@@ -3,10 +3,12 @@ package org.vc.perfumestoreproject.entity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Positive;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.vc.perfumestoreproject.emuns.OrderStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -26,6 +28,7 @@ public class Order {
     @Column( name = "ORDERID")
     private Long id;
 
+    @Positive(message = "Total amount cannot be negative")
     @Column( name = "TOTALAMOUNT")
     private BigDecimal totalAmount;
 
@@ -33,10 +36,10 @@ public class Order {
     @Column( name = "ORDERSTATUS", insertable = false)
     private OrderStatus status;
 
-    @Column ( name = "ORDERDATE", insertable = false, updatable = false)
+    @Column ( name = "CREATEDAT", insertable = false, updatable = false)
     private LocalDateTime date;
 
-    @Column (name = "UPDATEDON", insertable = false, updatable = false)
+    @Column (name = "UPDATEDAT", insertable = false, updatable = false)
     private LocalDateTime update;
 
     @JsonIgnore
@@ -45,10 +48,17 @@ public class Order {
     private User user;
 
     //Owing side
-    @JsonManagedReference //For jackson to accept it without causing infinite JSON loop on the response.
+    @JsonManagedReference("order-items") //For jackson to accept it without causing infinite JSON loop on the response.
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<OrderItem> items = new ArrayList<>();
 
+    //Owing side of payment
+    @JsonManagedReference("order-payments")
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private List<Payment> payments = new ArrayList<>();
+
+
+//When using constructor these helper methods will not be used
     //Add items to list method
     public void addItem(OrderItem item){
         items.add(item);
@@ -60,8 +70,20 @@ public class Order {
         items.remove(item);
     }
 
+    //Add Payment to list
+    public void addPayment(Payment payment){
+        payments.add(payment);
+        payment.setOrder(this);
+    }
+
+    //Remove payment from list
+    public void removePayment(Payment payment){
+        payments.remove(payment);
+        payment.setOrder(null);
+    }
+
     //Constructor overloading with no id
-     public Order(BigDecimal totalAmount, OrderStatus status, User user) {
+     public Order(User user, BigDecimal totalAmount, OrderStatus status) {
         this.totalAmount = totalAmount;
         this.status = status;
         this.user = user;

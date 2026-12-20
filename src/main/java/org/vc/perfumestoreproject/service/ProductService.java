@@ -6,13 +6,6 @@ import org.vc.perfumestoreproject.repository.ProductRepository;
 
 import java.util.List;
 
-/**
- * @author Faisal Ibrahim
- * @version 1.0
- * @license Faisal Ibrahim Digital
- * @email faisalhimg@gmail.com
- * @since 2026-12-11
- */
 
 @Service
 public class ProductService {
