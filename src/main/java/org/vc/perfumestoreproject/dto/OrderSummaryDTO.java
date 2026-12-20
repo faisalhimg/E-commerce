@@ -1,6 +1,6 @@
 package org.vc.perfumestoreproject.dto;
 
-import org.vc.perfumestoreproject.emuns.OrderStatus;
+import org.vc.perfumestoreproject.enums.OrderStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

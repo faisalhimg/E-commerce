@@ -3,7 +3,7 @@ package org.vc.perfumestoreproject.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.vc.perfumestoreproject.emuns.Role;
+import org.vc.perfumestoreproject.enums.Role;
 
 import java.time.LocalDateTime;
 

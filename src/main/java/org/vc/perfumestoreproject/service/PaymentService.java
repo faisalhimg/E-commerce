@@ -2,8 +2,8 @@ package org.vc.perfumestoreproject.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.vc.perfumestoreproject.emuns.OrderStatus;
-import org.vc.perfumestoreproject.emuns.PaymentStatus;
+import org.vc.perfumestoreproject.enums.OrderStatus;
+import org.vc.perfumestoreproject.enums.PaymentStatus;
 import org.vc.perfumestoreproject.entity.Order;
 import org.vc.perfumestoreproject.entity.OrderItem;
 import org.vc.perfumestoreproject.entity.Payment;
@@ -20,14 +20,17 @@ public class PaymentService {
     private final OrderRepository orderRepository;
     private final OrderService orderService;
     private final PaymentRepository paymentRepository;
+    private final InvoiceService invoiceService;
 
 
     public PaymentService(OrderRepository orderRepository,
                           OrderService orderService,
-                          PaymentRepository paymentRepository) {
+                          PaymentRepository paymentRepository,
+                          InvoiceService invoiceService) {
         this.orderRepository = orderRepository;
         this.orderService = orderService;
         this.paymentRepository = paymentRepository;
+        this.invoiceService = invoiceService;
     }
 
     //Add payment method
@@ -141,6 +144,8 @@ public class PaymentService {
                     }
                     if (totalApproved.compareTo(order.getTotalAmount()) >= 0) {
                         order.setStatus(OrderStatus.PAID);
+                        invoiceService.generateInvoiceForOrder(order);
+
                     } else {
                         order.setStatus(OrderStatus.PENDING);
                     }

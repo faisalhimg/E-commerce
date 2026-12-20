@@ -3,7 +3,7 @@ package org.vc.perfumestoreproject.service;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.vc.perfumestoreproject.dto.OrderSummaryDTO;
-import org.vc.perfumestoreproject.emuns.OrderStatus;
+import org.vc.perfumestoreproject.enums.OrderStatus;
 import org.vc.perfumestoreproject.entity.*;
 import org.vc.perfumestoreproject.repository.OrderRepository;
 

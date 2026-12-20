@@ -4,7 +4,7 @@ package org.vc.perfumestoreproject.controller.rest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.vc.perfumestoreproject.emuns.PaymentStatus;
+import org.vc.perfumestoreproject.enums.PaymentStatus;
 import org.vc.perfumestoreproject.entity.Payment;
 import org.vc.perfumestoreproject.service.PaymentService;
 

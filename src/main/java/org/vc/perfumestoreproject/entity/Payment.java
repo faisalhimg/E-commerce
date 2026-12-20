@@ -4,8 +4,8 @@ import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Positive;
 import lombok.*;
-import org.vc.perfumestoreproject.emuns.PaymentMethod;
-import org.vc.perfumestoreproject.emuns.PaymentStatus;
+import org.vc.perfumestoreproject.enums.PaymentMethod;
+import org.vc.perfumestoreproject.enums.PaymentStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

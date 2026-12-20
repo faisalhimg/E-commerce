@@ -1,4 +1,4 @@
-package org.vc.perfumestoreproject.emuns;
+package org.vc.perfumestoreproject.enums;
 
 /**
  * @author Faisal Ibrahim

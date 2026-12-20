@@ -3,8 +3,11 @@ package org.vc.perfumestoreproject.controller.rest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.vc.perfumestoreproject.dto.OrderBillDTO;
 import org.vc.perfumestoreproject.dto.OrderSummaryDTO;
 import org.vc.perfumestoreproject.entity.Order;
+import org.vc.perfumestoreproject.repository.InvoiceRepository;
+import org.vc.perfumestoreproject.service.InvoiceService;
 import org.vc.perfumestoreproject.service.OrderService;
 
 import java.util.List;
@@ -16,9 +19,13 @@ import java.util.List;
 public class OrderController {
 
     private final OrderService orderService;
+    private final InvoiceService invoiceService;
 
-    public OrderController(OrderService orderService){
+    public OrderController(OrderService orderService,
+                           InvoiceService invoiceService
+                           ){
         this.orderService = orderService;
+        this.invoiceService = invoiceService;
     }
 
     @PostMapping("/orders/{userId}")
@@ -53,6 +60,12 @@ public class OrderController {
         orderService.deleteOrder(id);
         return ResponseEntity.noContent().build(); //return http 204
     }
+
+    @GetMapping("/orders/{orderId}/invoice")
+    public ResponseEntity<OrderBillDTO> getOrderInvoice(@PathVariable Long orderId) {
+        return ResponseEntity.ok(invoiceService.getOrderBill(orderId));
+    }
+
 
 
 }
