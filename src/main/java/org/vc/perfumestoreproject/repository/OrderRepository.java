@@ -14,7 +14,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     Optional<Order> findWithItemsById(Long id);
 
     @Override
-    @EntityGraph(attributePaths = {"user", "items", "items.product", "items.product.category"})
+    @EntityGraph(attributePaths = {"user", "items", "items.product", "items.product.category","payments"})
     List<Order> findAll();
 
 }

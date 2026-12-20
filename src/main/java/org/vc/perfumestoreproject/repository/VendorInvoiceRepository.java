@@ -15,7 +15,7 @@ import java.util.Optional;
  * @since 2026-12-20
  */
 public interface VendorInvoiceRepository extends JpaRepository<VendorInvoice, Long> {
-    @EntityGraph(attributePaths = {"vendor", "items", "items.product"})
+    @EntityGraph(attributePaths = {"vendor", "items", "items.product", "items.product.category"})
     Optional<VendorInvoice> findWithItemsById(Long id);
 
 

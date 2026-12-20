@@ -53,6 +53,7 @@ public class Order {
     private List<OrderItem> items = new ArrayList<>();
 
     //Owing side of payment
+    @JsonIgnore
     @JsonManagedReference("order-payments")
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<Payment> payments = new ArrayList<>();

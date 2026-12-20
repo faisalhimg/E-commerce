@@ -2,6 +2,7 @@ package org.vc.perfumestoreproject.service;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.vc.perfumestoreproject.entity.Address;
 import org.vc.perfumestoreproject.entity.User;
 import org.vc.perfumestoreproject.repository.AddressRepository;
@@ -48,6 +49,7 @@ public class UserService {
     }
 
     //Update User
+    @Transactional
     public User updateUser(Long id, User updatedInfo){
 
         User user = getUserById(id);
@@ -58,7 +60,7 @@ public class UserService {
         user.setPhone(updatedInfo.getPhone());
         user.setRole(updatedInfo.getRole());
 
-        return userRepository.save(updatedInfo);
+        return userRepository.save(user);
     }
 
 
