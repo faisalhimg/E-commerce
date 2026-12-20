@@ -96,8 +96,8 @@ CREATE TABLE Sales.OrderItem(
 	productId INT NOT NULL,
 	--lineTotal AS (CAST(quantity * unitPrice AS DECIMAL(10,2))) PERSISTED,
 	lineTotal DECIMAL(10,2) NOT NULL,
-	createdAt DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-	updatedAt DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+	createdAt Datetime2 DEFAULT GETDATE() NOT NULL,
+	updatedAT DATETIME2 DEFAULT GETDATE() NOT NULL,
 	CONSTRAINT FK_OrderItem_Order FOREIGN KEY (orderId)
 	REFERENCES Sales.[Order](orderId) ON DELETE CASCADE,
 	CONSTRAINT FK_OrderItem_Product FOREIGN KEY (productId)
@@ -119,6 +119,142 @@ CREATE TABLE Sales.Payment(
 	REFERENCES Sales.[Order] (orderId)
 );
 GO
+
+------------------ CREATE CUSTOMER INVOICE (BILL) TABLE ------------------
+DROP TABLE IF EXISTS Sales.Invoice;
+CREATE TABLE Sales.Invoice (
+    invoiceId INT IDENTITY(1,1) PRIMARY KEY,
+    invoiceNumber VARCHAR(50) NOT NULL UNIQUE, -- e.g., INV-2026-0001
+    subtotal DECIMAL(10,2) NOT NULL,
+    taxAmount DECIMAL(10,2) DEFAULT 0.00 NOT NULL,
+    grandTotal DECIMAL(10,2) NOT NULL,
+    invoiceStatus VARCHAR(50) DEFAULT 'ISSUED' NOT NULL
+        CHECK (invoiceStatus IN ('ISSUED', 'PAID', 'VOID')),
+    issuedAt DATETIME2 DEFAULT GETDATE() NOT NULL,
+	updatedAt DATETIME2 DEFAULT GETDATE() NOT NULL,
+    orderId INT NOT NULL UNIQUE,
+    billingAddressId INT NULL,
+    CONSTRAINT FK_Invoice_Order FOREIGN KEY (orderId)
+        REFERENCES Sales.[Order](orderId),
+    CONSTRAINT FK_Invoice_Address FOREIGN KEY (billingAddressId)
+        REFERENCES Auth.Address(addressId)
+);
+GO
+
+
+CREATE SCHEMA Purchasing;
+GO
+
+------------------ CREATE VENDOR TABLE ------------------
+DROP TABLE IF EXISTS Purchasing.Vendor;
+CREATE TABLE Purchasing.Vendor (
+    vendorId INT IDENTITY(1,1) PRIMARY KEY,
+    name VARCHAR(150) NOT NULL UNIQUE,
+    contactName VARCHAR(100),
+    email VARCHAR(150) NOT NULL UNIQUE,
+    phone NVARCHAR(20) NOT NULL,
+    address VARCHAR(250),
+    createdAt DATETIME2 DEFAULT GETDATE() NOT NULL,
+    updatedAt DATETIME2 DEFAULT GETDATE() NOT NULL
+);
+GO
+DROP TABLE IF EXISTS Purchasing.Invoice;
+------------------ CREATE INVOICE TABLE ------------------
+CREATE TABLE Purchasing.Invoice (
+    invoiceId INT IDENTITY(1,1) PRIMARY KEY,
+    invoiceNumber VARCHAR(50) NOT NULL UNIQUE,
+    totalAmount DECIMAL(10,2) NOT NULL CHECK (totalAmount >= 0),
+    invoiceStatus VARCHAR(50) DEFAULT 'PENDING' NOT NULL
+        CHECK (invoiceStatus IN ('PENDING', 'PAID', 'CANCELLED')),
+    invoiceDate DATETIME2 DEFAULT GETDATE() NOT NULL,
+    dueDate DATETIME2,
+    createdAt DATETIME2 DEFAULT GETDATE() NOT NULL,
+    updatedAt DATETIME2 DEFAULT GETDATE() NOT NULL,
+    vendorId INT NOT NULL,
+    CONSTRAINT FK_Invoice_Vendor FOREIGN KEY (vendorId)
+        REFERENCES Purchasing.Vendor(vendorId)
+);
+GO
+DROP TABLE IF EXISTS Purchasing.InvoiceItem;
+
+------------------ CREATE INVOICE ITEM TABLE ------------------
+CREATE TABLE Purchasing.InvoiceItem (
+    invoiceItemId INT IDENTITY(1,1) PRIMARY KEY,
+    quantity INT NOT NULL CHECK (quantity > 0),
+    unitCost DECIMAL(10,2) NOT NULL CHECK (unitCost >= 0),
+    lineTotal AS (CAST(quantity * unitCost AS DECIMAL(10,2))) PERSISTED,
+    createdAt DATETIME2 DEFAULT GETDATE() NOT NULL,
+    updatedAt DATETIME2 DEFAULT GETDATE() NOT NULL,
+    invoiceId INT NOT NULL,
+    productId INT NOT NULL,
+    CONSTRAINT FK_InvoiceItem_Invoice FOREIGN KEY (invoiceId)
+        REFERENCES Purchasing.Invoice(invoiceId) ON DELETE CASCADE,
+    CONSTRAINT FK_InvoiceItem_Product FOREIGN KEY (productId)
+        REFERENCES Product.Product(productId)
+);
+GO
+
+------------------ INDEXES FOR PURCHASING ------------------
+CREATE INDEX IX_Purchasing_Invoice_VendorId     ON Purchasing.Invoice(vendorId);
+CREATE INDEX IX_Purchasing_InvoiceItem_InvoiceId  ON Purchasing.InvoiceItem(invoiceId);
+CREATE INDEX IX_Purchasing_InvoiceItem_ProductId  ON Purchasing.InvoiceItem(productId);
+GO
+
+------------------ TRIGGERS FOR UPDATEDAT ------------------
+CREATE OR ALTER TRIGGER Purchasing.trg_Vendor_UpdatedAt
+ON Purchasing.Vendor
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF TRIGGER_NESTLEVEL() > 1
+        RETURN;
+
+    UPDATE v
+    SET updatedAt = SYSDATETIME()
+    FROM Purchasing.Vendor v
+    INNER JOIN inserted i
+        ON v.vendorId = i.vendorId;
+END;
+GO
+
+CREATE OR ALTER TRIGGER Purchasing.trg_Invoice_UpdatedAt
+ON Purchasing.Invoice
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF TRIGGER_NESTLEVEL() > 1
+        RETURN;
+
+    UPDATE inv
+    SET updatedAt = SYSDATETIME()
+    FROM Purchasing.Invoice inv
+    INNER JOIN inserted i
+        ON inv.invoiceId = i.invoiceId;
+END;
+GO
+
+CREATE OR ALTER TRIGGER Purchasing.trg_InvoiceItem_UpdatedAt
+ON Purchasing.InvoiceItem
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF TRIGGER_NESTLEVEL() > 1
+        RETURN;
+
+    UPDATE ii
+    SET updatedAt = SYSDATETIME()
+    FROM Purchasing.InvoiceItem ii
+    INNER JOIN inserted i
+        ON ii.invoiceItemId = i.invoiceItemId;
+END;
+GO
+
 
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
@@ -248,6 +384,23 @@ BEGIN
 END;
 GO
 
+CREATE OR ALTER TRIGGER Sales.trg_Invoice_UpdatedAt
+ON Sales.Invoice
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF TRIGGER_NESTLEVEL() > 1 RETURN;
+    IF UPDATE(updatedAt) RETURN;
+
+    UPDATE p
+    SET updatedAt = SYSDATETIME()
+    FROM Sales.Invoice p
+    INNER JOIN inserted i ON p.invoiceId = i.invoiceId;
+END;
+GO
+
+
 /* ---------- Auth ---------- */
 CREATE INDEX IX_Address_UserId ON Auth.Address(userId);
 -- email and phone already have UNIQUE constraints → indexed automatically
@@ -266,4 +419,5 @@ CREATE INDEX IX_OrderItem_ProductId ON Sales.OrderItem(productId);
 
 CREATE INDEX IX_Payment_OrderId    ON Sales.Payment(orderId);
 CREATE INDEX IX_Payment_Status     ON Sales.Payment(paymentStatus);
+CREATE INDEX IX_Invoice_OrderId ON Sales.Invoice(orderId);
 GO
